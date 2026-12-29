@@ -1,0 +1,11 @@
+[package]
+name = "omarealsearch-core"
+version = "0.9.0"
+edition = "2021"
+description = "OMA-RealSearch core (name index, source content search)"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+libc = "0.2"

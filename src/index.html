@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="caramel">
+<head>
+<meta charset="utf-8">
+<title>OMA-RealSearch</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="toolbar">
+  <div class="tabs" id="modeTabs">
+    <button class="tab active" data-mode="all" data-i18n="modeAll">All</button>
+    <button class="tab" data-mode="name" data-i18n="tabName">Name</button>
+    <button class="tab" data-mode="source" data-i18n="tabSource">Source</button>
+  </div>
+  <div class="spacer"></div>
+  <span id="indexInfo" class="muted"></span>
+  <button id="rebuildBtn" data-i18n="rebuild">Rebuild Index</button>
+  <button id="settingsBtn" data-i18n="settings">Settings</button>
+  <select id="themeSel" title="Theme"></select>
+  <select id="langSel" title="Language">
+    <option value="en">English</option>
+    <option value="ko">한국어</option>
+  </select>
+</header>
+
+<section id="mainPane">
+  <div class="searchrow">
+    <input id="query" type="text" autocomplete="off" spellcheck="false"
+      placeholder="검색… ext:rs dir: size:&gt;100mb date:&gt;2026-01-01 type:image OR -제외 ~퍼지 ㅎㄱ regex:^a">
+    <input id="srcExts" type="text" autocomplete="off" spellcheck="false" placeholder="src ext: rs,js,py">
+    <label class="chk"><input type="checkbox" id="srcCase"> <span data-i18n="case">Case</span></label>
+    <label class="chk"><input type="checkbox" id="srcRegex"> <span data-i18n="regex">Regex</span></label>
+    <button id="goBtn" data-i18n="search">Search</button>
+    <select id="sortSel" title="정렬">
+      <option value="name">이름순</option><option value="path">경로순</option>
+      <option value="size">크기순</option><option value="date">날짜순</option>
+      <option value="rank">자주·최근순</option>
+    </select>
+    <button id="saveSearchBtn" title="현재 검색 저장">☆ 검색 저장</button>
+  </div>
+  <div class="searchrow sub" id="savedBar"></div>
+  <div class="searchrow sub" id="batchBar">
+    <span id="selInfo" class="muted">선택 0개 (Ctrl/Shift 클릭)</span>
+    <button id="batchCopyBtn">복사…</button>
+    <button id="batchMoveBtn">이동…</button>
+    <button id="batchTrashBtn">휴지통</button>
+    <button id="copyPathsBtn">경로 복사</button>
+    <select id="exportFmt"><option value="txt">TXT</option><option value="csv">CSV</option><option value="json">JSON</option></select>
+    <button id="exportBtn">내보내기</button>
+    <span class="spacer"></span>
+    <button id="previewToggle">미리보기</button>
+  </div>
+  <div id="previewPane" hidden>
+    <div id="previewHead" class="muted"></div>
+    <img id="previewImg" alt="" hidden>
+    <pre id="previewText"></pre>
+  </div>
+  <div class="resultwrap">
+    <div class="grouphead" id="nameHead"></div>
+    <div class="tablewrap"><table id="nameTable"><thead><tr>
+      <th data-sort="name" data-i18n="colName">Name</th>
+      <th data-sort="path" data-i18n="colPath">Path</th>
+      <th data-sort="size" class="num" data-i18n="colSize">Size</th>
+      <th data-sort="date" data-i18n="colDate">Modified</th>
+    </tr></thead><tbody id="nameBody"></tbody></table></div>
+    <button id="moreName" class="morebtn" hidden></button>
+    <div class="grouphead" id="srcHead"></div>
+    <div class="tablewrap"><table id="srcTable"><thead><tr>
+      <th data-i18n="colFile">File</th><th class="num" data-i18n="colLine">Line</th>
+      <th data-i18n="colText">Text</th>
+    </tr></thead><tbody id="srcBody"></tbody></table></div>
+    <button id="moreSrc" class="morebtn" hidden></button>
+  </div>
+</section>
+
+<div id="ctxMenu" hidden>
+  <button data-act="open" data-i18n="ctxOpen">Open</button>
+  <button data-act="folder" data-i18n="ctxFolder">Open Folder</button>
+  <button data-act="copy" data-i18n="ctxCopy">Copy Path</button>
+</div>
+
+<dialog id="settingsDlg">
+  <h3 data-i18n="settings">Settings</h3>
+  <label data-i18n="roots">Index roots (one per line)</label>
+  <textarea id="setRoots" rows="4"></textarea>
+  <label data-i18n="excludes">Excluded folder names (comma separated)</label>
+  <textarea id="setExcludes" rows="3"></textarea>
+  <label class="chk"><input type="checkbox" id="setAuto">
+    <span data-i18n="autoRefresh">Auto refresh index</span></label>
+  <label class="chk"><input type="checkbox" id="setWatch"> 파일감시 증분 인덱스 (inotify, 주기 재구축 없음)</label>
+  <label class="chk"><input type="checkbox" id="setTray"> 트레이 상주 (닫으면 트레이로)</label>
+  <label class="chk"><input type="checkbox" id="setAutostart"> 부팅 시 자동 시작 + 인덱싱</label>
+  <label>전역 단축키 <input id="setShortcut" type="text" style="width:240px"></label>
+  <label>업데이트 확인 URL (JSON) <input id="setUpdateUrl" type="text" style="width:320px"></label>
+  <label>즐겨찾기 폴더 (한 줄에 하나)</label>
+  <textarea id="setFavorites" rows="3"></textarea>
+  <div class="dlgbtns" style="justify-content:flex-start;flex-wrap:wrap">
+    <button id="updateBtn">업데이트 확인</button>
+    <button id="errLogBtn">오류 로그 내보내기</button>
+    <button id="backupBtn">설정 백업</button>
+    <button id="restoreBtn">설정 복원…</button>
+  </div>
+  <label><span data-i18n="memLimit">Memory limit (MB)</span>
+    <input id="setMemLimit" type="number" min="64" max="16384" step="64" style="width:90px"></label>
+  <label><span data-i18n="maxEntries">Max index entries</span>
+    <input id="setMaxEntries" type="number" min="10000" max="20000000" step="100000" style="width:120px"></label>
+  <label><span data-i18n="maxContentKb">Max source file (KB)</span>
+    <input id="setMaxContentKb" type="number" min="16" max="16384" step="64" style="width:90px"></label>
+  <label><span data-i18n="every">every</span>
+    <input id="setMinutes" type="number" min="1" max="1440" style="width:70px">
+    <span data-i18n="minutes">minutes</span></label>
+  <div class="dlgbtns">
+    <button id="setCancel" data-i18n="cancel">Cancel</button>
+    <button id="setSave" class="primary" data-i18n="save">Save</button>
+  </div>
+</dialog>
+
+<footer id="statusbar">
+  <span id="statusText"></span>
+  <span class="spacer"></span>
+  <span id="demoBadge" class="muted" hidden>DEMO</span>
+  <span class="version">omarealsearch-v9 · v0.9.0</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
